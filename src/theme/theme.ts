@@ -17,14 +17,38 @@ export function systemTheme(): ThemeName {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
-export function storedTheme(storage: Pick<Storage, 'getItem'>): ThemeName | null {
-  const value = storage.getItem(THEME_KEY)
+type ThemeStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
+
+/* A browser that blocks site data throws a SecurityError when the page reads
+   window.localStorage, before any method is called. Every default storage
+   argument below comes from here; null means the page runs without one. */
+export function themeStorage(open: () => ThemeStorage = () => localStorage): ThemeStorage | null {
+  try {
+    return open()
+  } catch {
+    return null
+  }
+}
+
+/* Missing storage and a read that throws both count as no stored choice. */
+export function storedTheme(storage: Pick<Storage, 'getItem'> | null): ThemeName | null {
+  let value: string | null = null
+  try {
+    value = storage?.getItem(THEME_KEY) ?? null
+  } catch {
+    return null
+  }
   return value === 'dark' || value === 'light' ? value : null
 }
 
-/* A stored choice wins over the system preference at boot. */
-export function initTheme(): void {
-  setTheme(storedTheme(localStorage) ?? systemTheme())
+/* A stored choice wins over the system preference at boot. Without storage
+   the page still boots, on the system preference. */
+export function initTheme(
+  storage: Pick<Storage, 'getItem'> | null = themeStorage(),
+  root: ThemeRoot = document.documentElement,
+  system: ThemeName = systemTheme(),
+): void {
+  setTheme(storedTheme(storage) ?? system, root)
 }
 
 /* Structural subset of MediaQueryList so the logic stays testable without a DOM. */
@@ -33,10 +57,11 @@ type SchemeQuery = {
 }
 
 /* While no choice is stored, the app follows live OS theme changes (sunset
-   auto-switch); a stored choice wins and the listener leaves it alone. */
+   auto-switch); a stored choice wins and the listener leaves it alone.
+   Without storage no choice can be stored, so the app always follows. */
 export function watchSystemTheme(
   media: SchemeQuery = window.matchMedia('(prefers-color-scheme: dark)'),
-  storage: Pick<Storage, 'getItem'> = localStorage,
+  storage: Pick<Storage, 'getItem'> | null = themeStorage(),
   root: ThemeRoot = document.documentElement,
 ): void {
   media.addEventListener('change', (event) => {
@@ -45,7 +70,7 @@ export function watchSystemTheme(
 }
 
 export function toggleTheme(
-  storage: Pick<Storage, 'setItem' | 'removeItem'> = localStorage,
+  storage: Pick<Storage, 'setItem' | 'removeItem'> | null = themeStorage(),
   root: ThemeRoot = document.documentElement,
   system: ThemeName = systemTheme(),
 ): ThemeName {
@@ -53,8 +78,12 @@ export function toggleTheme(
   setTheme(next, root)
   /* Landing back on the system's own theme clears the stored choice, so the
      app resumes following the OS instead of freezing one answer forever. */
-  if (next === system) storage.removeItem(THEME_KEY)
-  else storage.setItem(THEME_KEY, next)
+  try {
+    if (next === system) storage?.removeItem(THEME_KEY)
+    else storage?.setItem(THEME_KEY, next)
+  } catch {
+    /* The write was refused: the choice holds until the page reloads. */
+  }
   return next
 }
 

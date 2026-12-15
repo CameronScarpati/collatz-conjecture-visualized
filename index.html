@@ -15,14 +15,15 @@
     <script>
       /* Set the theme before first paint; src/theme/theme.ts owns this logic for
          the app lifetime and its THEME_KEY must match the storage key here. */
+      var theme = null
       try {
-        var theme = localStorage.getItem('collatz-theme')
-        if (theme !== 'dark' && theme !== 'light')
-          theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
-        document.documentElement.setAttribute('data-theme', theme)
+        theme = localStorage.getItem('collatz-theme')
       } catch (error) {
-        /* Storage denied: the stylesheet default paints and initTheme() retries. */
+        /* Storage denied: fall through to the system preference. */
       }
+      if (theme !== 'dark' && theme !== 'light')
+        theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+      document.documentElement.setAttribute('data-theme', theme)
     </script>
 
     <meta property="og:type" content="website" />

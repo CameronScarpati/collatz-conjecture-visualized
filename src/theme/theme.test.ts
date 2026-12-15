@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { getTheme, setTheme, storedTheme, toggleTheme, watchSystemTheme } from './theme.ts'
+import {
+  getTheme,
+  initTheme,
+  setTheme,
+  storedTheme,
+  themeStorage,
+  toggleTheme,
+  watchSystemTheme,
+} from './theme.ts'
 
 function fakeRoot() {
   const attrs = new Map<string, string>()
@@ -22,6 +30,15 @@ function fakeStorage() {
       items.delete(key)
     },
   }
+}
+
+/* A browser that blocks site data throws a SecurityError on storage access. */
+function denied(): never {
+  throw new DOMException('The operation is insecure.', 'SecurityError')
+}
+
+function deniedStorage() {
+  return { getItem: denied, setItem: denied, removeItem: denied }
 }
 
 describe('theme', () => {
@@ -81,5 +98,61 @@ describe('theme', () => {
     expect(getTheme(root)).toBe('dark')
     fire({ matches: false })
     expect(getTheme(root)).toBe('dark')
+  })
+
+  it('reports no storage when reading the storage object throws', () => {
+    expect(themeStorage(denied)).toBeNull()
+    const storage = fakeStorage()
+    expect(themeStorage(() => storage)).toBe(storage)
+  })
+
+  it('reads no stored theme when storage is missing or denied', () => {
+    expect(storedTheme(null)).toBeNull()
+    expect(storedTheme(deniedStorage())).toBeNull()
+  })
+
+  it('boots on the stored choice, and on the system theme without storage', () => {
+    const storage = fakeStorage()
+    storage.setItem('collatz-theme', 'dark')
+    const stored = fakeRoot()
+    initTheme(storage, stored, 'light')
+    expect(getTheme(stored)).toBe('dark')
+
+    const missing = fakeRoot()
+    initTheme(null, missing, 'dark')
+    expect(missing.getAttribute('data-theme')).toBe('dark')
+
+    const blocked = fakeRoot()
+    initTheme(deniedStorage(), blocked, 'dark')
+    expect(blocked.getAttribute('data-theme')).toBe('dark')
+  })
+
+  it('still toggles when the choice cannot be stored', () => {
+    const missing = fakeRoot()
+    expect(toggleTheme(null, missing, 'light')).toBe('dark')
+    expect(getTheme(missing)).toBe('dark')
+
+    const blocked = fakeRoot()
+    expect(toggleTheme(deniedStorage(), blocked, 'light')).toBe('dark')
+    expect(getTheme(blocked)).toBe('dark')
+    expect(toggleTheme(deniedStorage(), blocked, 'light')).toBe('light')
+    expect(getTheme(blocked)).toBe('light')
+  })
+
+  it('follows live system changes when storage is missing or denied', () => {
+    for (const storage of [null, deniedStorage()]) {
+      const root = fakeRoot()
+      let fire: (event: { matches: boolean }) => void = () => {}
+      const media = {
+        addEventListener: (_type: 'change', listener: (event: { matches: boolean }) => void) => {
+          fire = listener
+        },
+      }
+      watchSystemTheme(media, storage, root)
+      fire({ matches: true })
+      expect(getTheme(root)).toBe('dark')
+      fire({ matches: false })
+      expect(getTheme(root)).toBe('light')
+    }
   })
 })
