@@ -5,13 +5,6 @@
 [build.environment]
   NODE_VERSION = "24"
 
-# SPA fallback. Harmless for a single-page app and required if
-# client-side routing is ever added.
-[[redirects]]
-  from = "/*"
-  to = "/index.html"
-  status = 200
-
 # Long-cache the fingerprinted assets Vite emits.
 [[headers]]
   for = "/assets/*"
