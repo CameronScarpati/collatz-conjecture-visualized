@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   getTheme,
   initTheme,
@@ -7,6 +7,7 @@ import {
   themeStorage,
   toggleTheme,
   watchSystemTheme,
+  type ThemeName,
 } from './theme.ts'
 
 function fakeRoot() {
@@ -154,5 +155,67 @@ describe('theme', () => {
       fire({ matches: false })
       expect(getTheme(root)).toBe('light')
     }
+  })
+})
+
+/* Stands in for the parts of the document the theme colour is read from and
+   written to: the root element, its computed --bg, and the two metas. */
+function fakePage(tokens: Record<ThemeName, string> = { light: '#F6F7F6', dark: '#101418' }) {
+  const root = fakeRoot()
+  const colors = ['#F6F7F6', '#101418']
+  const metas = colors.map((_, index) => ({
+    setAttribute: (name: string, value: string) => {
+      if (name === 'content') colors[index] = value
+    },
+  }))
+  vi.stubGlobal('document', { documentElement: root, querySelectorAll: () => metas })
+  vi.stubGlobal('getComputedStyle', () => ({
+    getPropertyValue: () => tokens[getTheme(root)],
+  }))
+  return { root, colors }
+}
+
+describe('theme colour', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('gives both metas the current background on every toggle', () => {
+    const { root, colors } = fakePage()
+    const storage = fakeStorage()
+    toggleTheme(storage, root, 'light')
+    expect(colors).toEqual(['#101418', '#101418'])
+    toggleTheme(storage, root, 'light')
+    expect(colors).toEqual(['#F6F7F6', '#F6F7F6'])
+  })
+
+  it('applies a stored choice at boot', () => {
+    const { root, colors } = fakePage()
+    const storage = fakeStorage()
+    storage.setItem('collatz-theme', 'dark')
+    initTheme(storage, root, 'light')
+    expect(colors).toEqual(['#101418', '#101418'])
+  })
+
+  it('follows live system changes after a toggle back to the system theme', () => {
+    const { root, colors } = fakePage()
+    const storage = fakeStorage()
+    let fire: (event: { matches: boolean }) => void = () => {}
+    const media = {
+      addEventListener: (_type: 'change', listener: (event: { matches: boolean }) => void) => {
+        fire = listener
+      },
+    }
+    watchSystemTheme(media, storage, root)
+    toggleTheme(storage, root, 'light')
+    toggleTheme(storage, root, 'light')
+    fire({ matches: true })
+    expect(colors).toEqual(['#101418', '#101418'])
+  })
+
+  it('leaves the metas alone when the background token cannot be read', () => {
+    const { root, colors } = fakePage({ light: '', dark: '' })
+    toggleTheme(fakeStorage(), root, 'light')
+    expect(colors).toEqual(['#F6F7F6', '#101418'])
   })
 })

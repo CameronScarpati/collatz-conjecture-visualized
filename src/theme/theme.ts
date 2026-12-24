@@ -5,8 +5,22 @@ type ThemeRoot = Pick<Element, 'getAttribute' | 'setAttribute'>
 
 const THEME_KEY = 'collatz-theme'
 
+/* The browser picks one of the two theme-color metas in index.html by system
+   preference. Writing the current --bg into both makes the colour follow the
+   page's theme, whichever one is in effect. */
+function syncThemeColor(): void {
+  /* The unit tests run without a DOM. */
+  if (typeof document === 'undefined') return
+  const color = readToken('--bg')
+  if (color === '') return
+  for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
+    meta.setAttribute('content', color)
+  }
+}
+
 export function setTheme(theme: ThemeName, root: ThemeRoot = document.documentElement): void {
   root.setAttribute('data-theme', theme)
+  syncThemeColor()
 }
 
 export function getTheme(root: ThemeRoot = document.documentElement): ThemeName {
