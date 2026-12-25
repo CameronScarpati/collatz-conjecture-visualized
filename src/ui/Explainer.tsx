@@ -8,10 +8,12 @@ function TrajectoriesExplainer() {
     <>
       <h2>What you are seeing</h2>
       <p>
-        Pick a whole number and apply one rule over and over: halve it if it is even,
-        triple it and add one if it is odd. The chart traces the resulting sequence,
-        called a hailstone trajectory, one step at a time. Green segments are the odd
-        steps that climb, violet segments are the even steps that fall.
+        Pick a positive whole number and apply one rule over and over: halve it if it
+        is even, triple it and add one if it is odd. The chart traces the resulting
+        sequence, called a hailstone trajectory, one step at a time. For chosen starts,
+        green segments are the odd steps that climb and violet segments are the even
+        steps that fall; for every start up to N, each path is one faint green line and
+        the longest is magenta.
       </p>
       <MathBlock tex="C(n) = \begin{cases} n/2 & n \text{ even} \\ 3n + 1 & n \text{ odd} \end{cases}" />
       <p>
@@ -22,10 +24,10 @@ function TrajectoriesExplainer() {
       </p>
       <h2>Why the log axis</h2>
       <p>
-        The rule is all doubling and halving, so the vertical axis defaults to powers of
-        two. On that axis every halving is the same small drop, a power of two falls in
-        a straight line, and a trajectory that spikes four orders of magnitude, as 27
-        does on its way to 9,232, still fits on screen with its shape intact.
+        Half of the rule is halving, so the vertical axis defaults to powers of two. On
+        that axis every halving is the same small drop, a power of two falls in a
+        straight line, and a trajectory that climbs to more than 300 times its start, as
+        27 does on its way to 9,232, still fits on screen with its shape intact.
       </p>
     </>
   )
@@ -53,8 +55,8 @@ function TreeExplainer() {
         one way for a doubling, the other way for an odd predecessor. Long doubling
         runs curl steadily in one direction while the rarer odd branches kick the other
         way, and out of two bare rules grows something organic. The idea comes from the
-        mathematician Edmund Harriss. If the conjecture is true, every whole number
-        lives somewhere on this one tree.
+        mathematician Edmund Harriss. If the conjecture is true, every positive whole
+        number lives somewhere on this one tree.
       </p>
     </>
   )
@@ -71,9 +73,10 @@ function StatsExplainer() {
       <MathBlock tex="\sigma_{\infty}(n) = \min \{\, k \;:\; C^{k}(n) = 1 \,\}" />
       <p>
         The cloud has structure: dense bands where whole families of starts share a
-        fate, and rare outliers that grind on for hundreds of steps. The ringed points
-        are record setters, starts that take longer than every start before them, and
-        they get sparse quickly. Below one million the record is only 524 steps.
+        fate, and a thin upper edge of starts that take far longer than their neighbors.
+        The ringed points are record setters, starts that take longer than every start
+        before them, and they get sparse quickly. Below one million the record is only
+        524 steps.
       </p>
       <h2>Why trajectories usually fall</h2>
       <p>

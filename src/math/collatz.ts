@@ -3,12 +3,12 @@
  *
  * Plain doubles are exact for every integer up to 2^53 - 1, and the input
  * cap plus a per-step guard keep every intermediate inside that range, so
- * BigInt would only slow the hot loops down without changing a single
- * result this app can display.
+ * BigInt would only carry further the trajectories that stop at the limit
+ * below, and would slow down every other one.
  */
 
 /*
- * Largest odd n for which 3n + 1 still fits in the exact integer range of
+ * Largest n for which 3n + 1 still fits in the exact integer range of
  * a double: floor((2^53 - 2) / 3). Trajectories that would step past this
  * stop and report it instead of silently losing precision.
  */

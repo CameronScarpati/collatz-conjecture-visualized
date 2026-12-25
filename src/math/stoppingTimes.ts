@@ -56,7 +56,7 @@ export function advanceStoppingRun(run: StoppingRun, quota: number): void {
      * Walk until the value first drops below n. Every smaller value is
      * already memoized because starts ascend. Intermediates stay far
      * below 2^53 for N up to one million, so no overflow branch is
-     * needed in this loop (the largest excursion is near 5.7e13).
+     * needed in this loop (the largest excursion is near 5.7e10).
      */
     let m = n
     let count = 0

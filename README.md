@@ -2,9 +2,9 @@
 
 [![CI status](https://github.com/CameronScarpati/collatz-conjecture-visualized/actions/workflows/ci.yml/badge.svg)](https://github.com/CameronScarpati/collatz-conjecture-visualized/actions/workflows/ci.yml)
 
-An interactive tour of the simplest unsolved problem in mathematics. Take any whole
-number: halve it if it is even, triple it and add one if it is odd, and repeat. The
-Collatz conjecture says you always reach 1, and nobody can prove it.
+An interactive tour of the simplest unsolved problem in mathematics. Take any positive
+whole number: halve it if it is even, triple it and add one if it is odd, and repeat.
+The Collatz conjecture says you always reach 1, and nobody can prove it.
 
 The app is live at
 [collatz-conjecture-visualized.netlify.app](https://collatz-conjecture-visualized.netlify.app/).
@@ -29,10 +29,10 @@ each record setter, and piles the counts into a histogram.
 A single odd step roughly multiplies a value by 3/2 once you count the halving that
 always follows, and an even step halves it exactly. If both arrive about equally
 often, a typical step scales the value by the square root of 3/4, which is below 1,
-so typical trajectories drift downward. That heuristic explains everything the charts
-show and proves nothing, because no argument yet forces any single trajectory to
-behave typically. The conjecture has been verified far beyond every number this page
-can plot, and it remains open.
+so typical trajectories drift downward. That heuristic explains the drift, not the
+bands or the two humps of the histogram, and proves nothing, because no argument yet
+forces any single trajectory to behave typically. The conjecture has been verified far
+beyond every number this page can plot, and it remains open.
 
 ![The statistics view at one hundred thousand starts: a green scatter of total stopping times with magenta rings on the record setters, above a violet histogram of the same counts](docs/stats-light.png)
 

@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { STATS_STOPS } from '../config.ts'
+import { stepOnce, trajectory } from './collatz.ts'
 import {
   advanceStoppingRun,
   buildHistogram,
@@ -216,5 +218,52 @@ describe('buildHistogram', () => {
     expect(thrownBy(() => buildHistogram(run))).toStrictEqual(
       new Error('stopping time 16 of 7 falls in bin 3, past the 3 bins that maxSteps 10 allows'),
     )
+  })
+})
+
+describe('what the page says about the first million starts', () => {
+  const run = completedRun(1_000_000)
+  const total = (n: number): number => {
+    const steps = run.steps[n]
+    if (steps === undefined) throw new Error(`no total for ${n}`)
+    return steps
+  }
+
+  it('has two humps at 100,000 starts, with a dip between them', () => {
+    const startsIn = (low: number, high: number) => {
+      let count = 0
+      for (let n = 1; n <= 100_000; n += 1) if (total(n) >= low && total(n) <= high) count += 1
+      return count
+    }
+    expect(startsIn(50, 59)).toBe(8_506)
+    expect(startsIn(110, 119)).toBe(4_553)
+    expect(startsIn(130, 139)).toBe(5_858)
+  })
+
+  it('finishes most starts in less than half the record at every limit offered', () => {
+    for (const limit of STATS_STOPS) {
+      let record = 0
+      for (let n = 1; n <= limit; n += 1) record = Math.max(record, total(n))
+      let quick = 0
+      for (let n = 1; n <= limit; n += 1) if (total(n) < record / 2) quick += 1
+      expect(quick / limit).toBeGreaterThan(0.5)
+    }
+  })
+
+  it('climbs no higher than 56,991,483,520, from 704511', () => {
+    /* Below its own start a path repeats one already walked. */
+    let highest = 0
+    let from = 0
+    for (let n = 2; n < 1_000_000; n += 1) {
+      for (let m = n; m >= n; m = stepOnce(m)) {
+        if (m > highest) {
+          highest = m
+          from = n
+        }
+      }
+    }
+    expect(from).toBe(704_511)
+    expect(highest).toBe(56_991_483_520)
+    expect(trajectory(704_511).peak).toBe(56_991_483_520)
   })
 })

@@ -41,6 +41,12 @@ describe('trajectory', () => {
     expect(trajectory(6171).peak).toBe(975400)
   })
 
+  it('lifts 27 to between 300 and 400 times its start', () => {
+    const ratio = trajectory(27).peak / 27
+    expect(ratio).toBeGreaterThan(300)
+    expect(ratio).toBeLessThan(400)
+  })
+
   it('walks powers of two straight down in exactly k steps', () => {
     for (let k = 1; k <= 20; k += 1) {
       const t = trajectory(2 ** k)
@@ -108,6 +114,13 @@ describe('trajectory', () => {
     for (const v of t.values) {
       expect(v).toBeLessThanOrEqual(Number.MAX_SAFE_INTEGER)
     }
+  })
+})
+
+describe('OVERFLOW_LIMIT', () => {
+  it('is the last value whose odd step stays exact', () => {
+    expect(Number.isSafeInteger(3 * OVERFLOW_LIMIT + 1)).toBe(true)
+    expect(Number.isSafeInteger(3 * (OVERFLOW_LIMIT + 1) + 1)).toBe(false)
   })
 })
 
