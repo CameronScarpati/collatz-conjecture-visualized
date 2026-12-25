@@ -119,6 +119,11 @@ export const DEFAULT_TREE: TreeConfig = {
   labelSmall: false,
 }
 
+/* The label option names the numbers below LABEL_BELOW down to this level;
+   deeper ones would crowd the canvas. */
+export const LABEL_BELOW = 100
+export const LABEL_MAX_LEVEL = 12
+
 export const TREE_PRESETS: Preset<TreeConfig>[] = [
   {
     label: 'Classic coral',

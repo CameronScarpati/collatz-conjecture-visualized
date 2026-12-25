@@ -324,7 +324,7 @@ export function StatsCanvas({ config, onReadout }: StatsCanvasProps) {
         ref={wrapperRef}
         className="chart-canvas chart-canvas-stats"
         role="img"
-        aria-label={`Scatter of total stopping times for every start up to ${formatInt(config.maxN)}, with record setters ringed and labeled`}
+        aria-label={`Scatter of total stopping times for every start up to ${formatInt(config.maxN)}, with record setters ringed and the latest labeled`}
       >
         <canvas ref={bgRef} aria-hidden="true" />
         <canvas ref={fgRef} aria-hidden="true" />
@@ -333,7 +333,7 @@ export function StatsCanvas({ config, onReadout }: StatsCanvasProps) {
         ref={histWrapperRef}
         className="chart-canvas chart-canvas-histogram"
         role="img"
-        aria-label="Histogram of the same total stopping times, showing most starts finish quickly"
+        aria-label="Histogram of the same total stopping times, where most starts need less than half as many steps as the record"
       >
         <canvas ref={histRef} aria-hidden="true" />
       </div>

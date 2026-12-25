@@ -1,5 +1,7 @@
 import { motion } from 'motion/react'
 import {
+  LABEL_BELOW,
+  LABEL_MAX_LEVEL,
   TREE_BOUNDS,
   TREE_PRESETS,
   sameConfig,
@@ -141,7 +143,7 @@ export function TreeControls({
           checked={config.labelSmall}
           onChange={(event) => onChange({ labelSmall: event.target.checked })}
         />
-        Label numbers below 100
+        Label numbers below {LABEL_BELOW}, down to level {LABEL_MAX_LEVEL}
       </motion.label>
 
       {/* aria-disabled rather than disabled: a button that disables itself

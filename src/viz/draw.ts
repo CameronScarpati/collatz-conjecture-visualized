@@ -2,7 +2,7 @@ import type { NumericScale } from './scales.ts'
 
 /*
  * Pure canvas primitives. Every function takes its context and reads
- * nothing global, so the three views share one drawing vocabulary and
+ * nothing global but the pixel ratio in sizeCanvas, so the three views share one drawing vocabulary and
  * none of it needs React to test or reason about.
  */
 
@@ -331,10 +331,80 @@ export interface MarkerStyle {
   font: string
 }
 
+const RING_RADIUS = 4
+const RING_WIDTH = 1.5
+/* Line box of the 11px label font, plus the casing around the glyphs. */
+const LABEL_HEIGHT = 14
+const LABEL_CASING = 3
+
+export interface Box {
+  left: number
+  right: number
+  top: number
+  bottom: number
+}
+
+export interface PlacedLabel {
+  label: string
+  /* Anchor for textBaseline 'bottom'; align says which side it runs to. */
+  x: number
+  y: number
+  align: 'left' | 'right'
+  box: Box
+}
+
+/* The square around a ring, stroke included. */
+export function ringBox(point: { x: number; y: number }): Box {
+  const reach = RING_RADIUS + RING_WIDTH / 2
+  return {
+    left: point.x - reach,
+    right: point.x + reach,
+    top: point.y - reach,
+    bottom: point.y + reach,
+  }
+}
+
+export function boxesMeet(a: Box, b: Box): boolean {
+  return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+}
+
 /*
- * Record annotations: a small ring with the label beside it. Labels skip
- * neighbors closer than 70px; the rings remain. Two passes so a later
- * ring never stamps over an earlier label.
+ * Chooses which records get a label. Points come in ascending order, so
+ * the last one is the newest record; labels go in from there back, and one
+ * that would meet a ring or a label already placed is left out. A label
+ * runs to the right of its ring unless that would leave the plot area.
+ */
+export function placeRecordLabels(
+  points: readonly MarkerPoint[],
+  widthOf: (label: string) => number,
+  area: PlotArea,
+): PlacedLabel[] {
+  const taken = points.map(ringBox)
+  const placed: PlacedLabel[] = []
+  for (const point of points.toReversed()) {
+    const width = widthOf(point.label)
+    const align = point.x + 8 + width > area.x + area.w ? 'right' : 'left'
+    const x = point.x + (align === 'right' ? -8 : 8)
+    const y = point.y - 5
+    const left = align === 'right' ? x - width : x
+    const pad = LABEL_CASING / 2
+    const box = {
+      left: left - pad,
+      right: left + width + pad,
+      top: y - LABEL_HEIGHT,
+      bottom: y,
+    }
+    if (taken.some((other) => boxesMeet(box, other))) continue
+    taken.push(box)
+    placed.push({ label: point.label, x, y, align, box })
+  }
+  return placed
+}
+
+/*
+ * Record annotations: a small ring on every record, and a label beside the
+ * latest ones that have room. Two passes so a ring never stamps over a
+ * label.
  */
 export function drawRecordMarkers(
   ctx: CanvasRenderingContext2D,
@@ -343,32 +413,26 @@ export function drawRecordMarkers(
   style: MarkerStyle,
 ): void {
   if (points.length === 0) return
-  const area = plotArea(layout)
   ctx.save()
   ctx.font = style.font
 
   ctx.strokeStyle = style.color
-  ctx.lineWidth = 1.5
+  ctx.lineWidth = RING_WIDTH
   for (const point of points) {
     ctx.beginPath()
-    ctx.arc(point.x, point.y, 4, 0, Math.PI * 2)
+    ctx.arc(point.x, point.y, RING_RADIUS, 0, Math.PI * 2)
     ctx.stroke()
   }
 
   ctx.fillStyle = style.color
-  let lastLabelX = -Infinity
-  for (const point of points) {
-    if (Math.abs(point.x - lastLabelX) < 70) continue
-    lastLabelX = point.x
-    const alignRight = point.x > area.x + area.w - 90
-    ctx.textAlign = alignRight ? 'right' : 'left'
-    ctx.textBaseline = 'bottom'
-    const labelX = point.x + (alignRight ? -8 : 8)
-    const labelY = point.y - 5
-    ctx.lineWidth = 3
-    ctx.strokeStyle = style.casing
-    ctx.strokeText(point.label, labelX, labelY)
-    ctx.fillText(point.label, labelX, labelY)
+  ctx.textBaseline = 'bottom'
+  ctx.lineWidth = LABEL_CASING
+  ctx.strokeStyle = style.casing
+  const widthOf = (label: string) => ctx.measureText(label).width
+  for (const { label, x, y, align } of placeRecordLabels(points, widthOf, plotArea(layout))) {
+    ctx.textAlign = align
+    ctx.strokeText(label, x, y)
+    ctx.fillText(label, x, y)
   }
   ctx.restore()
 }

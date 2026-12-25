@@ -4,6 +4,7 @@ import { growCoral, type Coral } from '../math/tree.ts'
 import { readToken } from '../theme/theme.ts'
 import { useReducedMotion } from '../ui/useReducedMotion.ts'
 import { clearCanvas, sizeCanvas, type ChartLayout } from './draw.ts'
+import { nodesToLabel } from './treeLabels.ts'
 import { useAnimationLoop } from './useAnimationLoop.ts'
 import { watchDevicePixelRatio } from './watchDevicePixelRatio.ts'
 import { watchFontLoading } from './watchFontLoading.ts'
@@ -185,24 +186,32 @@ export function TreeCanvas({
           ctx.lineTo(x, y)
         }
         ctx.stroke()
-        if (cfg.labelSmall && level <= 12) {
-          ctx.font = view.palette.monoFont
-          ctx.textAlign = 'center'
-          ctx.textBaseline = 'middle'
-          for (let i = start; i < end; i += 1) {
-            const node = nodes[i]
-            if (node === undefined || node.value >= 100) continue
-            const x = sim.screenX[i]
-            const y = sim.screenY[i]
-            if (x === undefined || y === undefined) continue
-            const label = String(node.value)
-            ctx.lineWidth = 3
-            ctx.strokeStyle = view.palette.surface
-            ctx.strokeText(label, x, y)
-            ctx.fillStyle = view.palette.text
-            ctx.fillText(label, x, y)
-          }
-        }
+      }
+      ctx.restore()
+    }
+
+    /* Labels go on after the edges, so a new edge never crosses an earlier
+       one; redrawing a label in place covers the edge under it. */
+    const drawLabels = () => {
+      const sim = simRef.current
+      const view = viewRef.current
+      if (!sim || !view || !configRef.current.labelSmall) return
+      const ctx = view.fg
+      ctx.save()
+      ctx.font = view.palette.monoFont
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.lineWidth = 3
+      ctx.strokeStyle = view.palette.surface
+      ctx.fillStyle = view.palette.text
+      for (const i of nodesToLabel(sim.coral, sim.drawnLevel)) {
+        const x = sim.screenX[i]
+        const y = sim.screenY[i]
+        const node = sim.coral.nodes[i]
+        if (x === undefined || y === undefined || node === undefined) continue
+        const label = String(node.value)
+        ctx.strokeText(label, x, y)
+        ctx.fillText(label, x, y)
       }
       ctx.restore()
     }
@@ -214,6 +223,7 @@ export function TreeCanvas({
       drawRoot()
       clearCanvas(view.fg, view.layout)
       strokeLevels(0, sim.drawnLevel)
+      drawLabels()
     }
 
     const rebuildView = () => {
@@ -252,6 +262,7 @@ export function TreeCanvas({
       sim.clock = sim.totalDepth
       sim.drawnLevel = sim.totalDepth
       strokeLevels(from, sim.totalDepth)
+      drawLabels()
     }
 
     const emitReadout = () => {
@@ -282,6 +293,7 @@ export function TreeCanvas({
         if (level > sim.drawnLevel) {
           strokeLevels(sim.drawnLevel, level)
           sim.drawnLevel = level
+          drawLabels()
         }
       } else if (sim.doneAt === null) {
         sim.doneAt = performance.now()
