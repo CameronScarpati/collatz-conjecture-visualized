@@ -3,6 +3,7 @@ import {
   DEFAULT_TRAJECTORY,
   MAX_LIST_STARTS,
   MAX_RANGE_N,
+  RANGE_N_MIN,
   SPEED_STOPS,
   STATS_STOPS,
   TRAJECTORY_PRESETS,
@@ -17,7 +18,7 @@ describe('trajectory presets', () => {
     for (const preset of TRAJECTORY_PRESETS) {
       const cfg = preset.config
       expect(SPEED_STOPS).toContain(cfg.stepsPerSecond)
-      expect(cfg.rangeN).toBeGreaterThanOrEqual(1)
+      expect(cfg.rangeN).toBeGreaterThanOrEqual(RANGE_N_MIN)
       expect(cfg.rangeN).toBeLessThanOrEqual(MAX_RANGE_N)
       const parsed = parseStarts(cfg.starts.join(', '), MAX_LIST_STARTS)
       expect(parsed).toEqual({ starts: cfg.starts })

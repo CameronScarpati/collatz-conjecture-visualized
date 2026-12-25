@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react'
-import { useReducedMotion } from 'motion/react'
 import type { TrajectoryConfig, TrajectoryReadout } from '../config.ts'
 import { trajectory } from '../math/collatz.ts'
 import { formatPow2, formatTickLinear } from '../math/format.ts'
 import { readToken } from '../theme/theme.ts'
+import { useReducedMotion } from '../ui/useReducedMotion.ts'
 import {
   DEFAULT_MARGIN,
   clearCanvas,
@@ -100,7 +100,7 @@ export function TrajectoryCanvas({
   const simRef = useRef<SimState | null>(null)
   const viewRef = useRef<ViewState | null>(null)
 
-  const reduced = useReducedMotion() === true
+  const reduced = useReducedMotion()
 
   useEffect(() => {
     configRef.current = config

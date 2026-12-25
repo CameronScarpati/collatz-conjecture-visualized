@@ -1,14 +1,16 @@
 import { useState } from 'react'
-import { motion, useReducedMotion } from 'motion/react'
+import { motion } from 'motion/react'
 import {
   MAX_LIST_STARTS,
   MAX_RANGE_N,
+  RANGE_N_MIN,
   SPEED_STOPS,
   TRAJECTORY_PRESETS,
   sameConfig,
   type TrajectoryConfig,
 } from '../config.ts'
 import { parseStarts } from '../math/collatz.ts'
+import { useReducedMotion } from './useReducedMotion.ts'
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const
 
@@ -28,9 +30,9 @@ interface StartsFieldProps {
 }
 
 /*
- * Uncommitted text lives here; the parent remounts the field via key
- * whenever the committed starts change, so presets and external edits
- * reset it without any state synchronization.
+ * Uncommitted text lives here; the parent remounts the field via key on
+ * every preset, and only then, so a preset clears rejected text while a
+ * commit keeps the keyboard focus.
  */
 function StartsField({ starts, onCommit }: StartsFieldProps) {
   const [text, setText] = useState(() => starts.join(', '))
@@ -43,6 +45,7 @@ function StartsField({ starts, onCommit }: StartsFieldProps) {
       return
     }
     setError(null)
+    setText(parsed.starts.join(', '))
     onCommit(parsed.starts)
   }
 
@@ -61,17 +64,19 @@ function StartsField({ starts, onCommit }: StartsFieldProps) {
           }}
         />
       </label>
-      {error && (
-        <p className="field-error" role="status">
-          {error}
-        </p>
-      )}
+      {/* Always present, with its height reserved, so a message never moves
+          the controls below while one of them is being pressed. */}
+      <p className="field-error" role="status">
+        {error}
+      </p>
     </>
   )
 }
 
 interface TrajectoryControlsProps {
   config: TrajectoryConfig
+  /* Raised on every preset to reset the starts field. */
+  presetCount: number
   paused: boolean
   done: boolean
   onChange: (patch: Partial<TrajectoryConfig>) => void
@@ -83,6 +88,7 @@ interface TrajectoryControlsProps {
 
 export function TrajectoryControls({
   config,
+  presetCount,
   paused,
   done,
   onChange,
@@ -91,7 +97,7 @@ export function TrajectoryControls({
   onRestart,
   onFinish,
 }: TrajectoryControlsProps) {
-  const reduced = useReducedMotion() === true
+  const reduced = useReducedMotion()
   const speedIndex = SPEED_STOPS.indexOf(config.stepsPerSecond)
 
   return (
@@ -105,19 +111,21 @@ export function TrajectoryControls({
       <motion.fieldset className="segmented-group" variants={itemVariants}>
         <legend>Story presets</legend>
         <div className="preset-row">
-          {TRAJECTORY_PRESETS.map((preset) => (
-            <button
-              key={preset.label}
-              type="button"
-              className={
-                sameConfig(config, preset.config) ? 'preset preset-active' : 'preset'
-              }
-              title={preset.note}
-              onClick={() => onPreset(preset.config)}
-            >
-              {preset.label}
-            </button>
-          ))}
+          {TRAJECTORY_PRESETS.map((preset) => {
+            const active = sameConfig(config, preset.config)
+            return (
+              <button
+                key={preset.label}
+                type="button"
+                className={active ? 'preset preset-active' : 'preset'}
+                aria-pressed={active}
+                title={preset.note}
+                onClick={() => onPreset(preset.config)}
+              >
+                {preset.label}
+              </button>
+            )
+          })}
         </div>
       </motion.fieldset>
 
@@ -148,20 +156,21 @@ export function TrajectoryControls({
       {config.mode === 'list' ? (
         <motion.div className="control" variants={itemVariants}>
           <StartsField
-            key={config.starts.join(',')}
+            key={presetCount}
             starts={config.starts}
             onCommit={(starts) => onChange({ starts })}
           />
         </motion.div>
       ) : (
-        <motion.label className="control" variants={itemVariants}>
+        <motion.label className="control" htmlFor="trajectory-range-n" variants={itemVariants}>
           <span className="control-line">
             N
             <output>{config.rangeN.toLocaleString('en-US')}</output>
           </span>
           <input
+            id="trajectory-range-n"
             type="range"
-            min={10}
+            min={RANGE_N_MIN}
             max={MAX_RANGE_N}
             step={10}
             value={config.rangeN}
@@ -194,17 +203,19 @@ export function TrajectoryControls({
         </div>
       </motion.fieldset>
 
-      <motion.label className="control" variants={itemVariants}>
+      <motion.label className="control" htmlFor="trajectory-speed" variants={itemVariants}>
         <span className="control-line">
           Speed
           <output>{config.stepsPerSecond} steps/s</output>
         </span>
         <input
+          id="trajectory-speed"
           type="range"
           min={0}
           max={SPEED_STOPS.length - 1}
           step={1}
           value={speedIndex === -1 ? 2 : speedIndex}
+          aria-valuetext={`${config.stepsPerSecond} steps per second`}
           onChange={(event) => {
             const stepsPerSecond = SPEED_STOPS[Number(event.target.value)]
             if (stepsPerSecond !== undefined) onChange({ stepsPerSecond })
@@ -212,6 +223,8 @@ export function TrajectoryControls({
         />
       </motion.label>
 
+      {/* aria-disabled rather than disabled: a button that disables itself
+          on press would drop the keyboard focus. */}
       <motion.div className="control-row" variants={itemVariants}>
         <button type="button" onClick={onTogglePause}>
           {paused ? 'Resume' : 'Pause'}
@@ -219,7 +232,7 @@ export function TrajectoryControls({
         <button type="button" onClick={onRestart}>
           Restart
         </button>
-        <button type="button" onClick={onFinish} disabled={done}>
+        <button type="button" aria-disabled={done} onClick={done ? undefined : onFinish}>
           Finish
         </button>
       </motion.div>

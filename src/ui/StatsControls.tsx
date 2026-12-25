@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { motion, useReducedMotion } from 'motion/react'
+import { motion } from 'motion/react'
 import { STATS_STOPS, type StatsConfig } from '../config.ts'
 import { formatInt } from '../math/format.ts'
+import { useReducedMotion } from './useReducedMotion.ts'
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const
 
@@ -26,10 +27,12 @@ export function StatsControls({ config, onChange }: StatsControlsProps) {
   )
   const maxN = STATS_STOPS[stopIndex]
   const onChangeRef = useRef(onChange)
-  const reduced = useReducedMotion() === true
+  const maxNRef = useRef(maxN)
+  const reduced = useReducedMotion()
 
   useEffect(() => {
     onChangeRef.current = onChange
+    maxNRef.current = maxN
   })
 
   /* Debounced commit: dragging across stops restarts the computation only
@@ -42,6 +45,14 @@ export function StatsControls({ config, onChange }: StatsControlsProps) {
     return () => window.clearTimeout(id)
   }, [maxN])
 
+  /* Leaving the view inside that moment still commits the latest value. */
+  useEffect(
+    () => () => {
+      if (maxNRef.current !== undefined) onChangeRef.current({ maxN: maxNRef.current })
+    },
+    [],
+  )
+
   return (
     <motion.form
       className="controls"
@@ -50,17 +61,19 @@ export function StatsControls({ config, onChange }: StatsControlsProps) {
       initial={reduced ? false : 'hidden'}
       animate="show"
     >
-      <motion.label className="control" variants={itemVariants}>
+      <motion.label className="control" htmlFor="stats-max-n" variants={itemVariants}>
         <span className="control-line">
           Starts to compute
           <output>{maxN === undefined ? null : formatInt(maxN)}</output>
         </span>
         <input
+          id="stats-max-n"
           type="range"
           min={0}
           max={STATS_STOPS.length - 1}
           step={1}
           value={stopIndex}
+          aria-valuetext={maxN === undefined ? undefined : formatInt(maxN)}
           onChange={(event) => setStopIndex(Number(event.target.value))}
         />
       </motion.label>

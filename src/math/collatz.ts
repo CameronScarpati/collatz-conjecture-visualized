@@ -72,6 +72,15 @@ export function trajectory(start: number): Trajectory {
   }
 }
 
+/* Longest token a message quotes whole; past it, 17 characters and "...". */
+const MAX_QUOTED_LENGTH = 20
+
+function quoted(token: string): string {
+  const characters = Array.from(token)
+  if (characters.length <= MAX_QUOTED_LENGTH) return `"${token}"`
+  return `"${characters.slice(0, MAX_QUOTED_LENGTH - 3).join('')}..."`
+}
+
 export type ParsedStarts = { starts: number[] } | { error: string }
 
 /*
@@ -88,7 +97,7 @@ export function parseStarts(text: string, limit: number): ParsedStarts {
   for (const token of tokens) {
     const value = Number(token)
     if (!isValidStart(value)) {
-      return { error: `"${token}" is not a whole number between 1 and 10^15.` }
+      return { error: `${quoted(token)} is not a whole number between 1 and 10^15.` }
     }
     if (!starts.includes(value)) starts.push(value)
   }

@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react'
-import { useReducedMotion } from 'motion/react'
 import type { StatsConfig, StatsReadout } from '../config.ts'
 import { formatInt, formatTickLinear } from '../math/format.ts'
 import {
@@ -9,6 +8,7 @@ import {
   type StoppingRun,
 } from '../math/stoppingTimes.ts'
 import { readToken } from '../theme/theme.ts'
+import { useReducedMotion } from '../ui/useReducedMotion.ts'
 import {
   DEFAULT_MARGIN,
   clearCanvas,
@@ -74,7 +74,7 @@ export function StatsCanvas({ config, onReadout }: StatsCanvasProps) {
   const simRef = useRef<SimState | null>(null)
   const viewRef = useRef<ViewState | null>(null)
 
-  const reduced = useReducedMotion() === true
+  const reduced = useReducedMotion()
 
   useEffect(() => {
     configRef.current = config

@@ -1,6 +1,7 @@
-import { motion, useReducedMotion } from 'motion/react'
+import { motion } from 'motion/react'
 import type { ViewId } from '../config.ts'
 import { MathBlock, MathInline } from './Math.tsx'
+import { useReducedMotion } from './useReducedMotion.ts'
 
 function TrajectoriesExplainer() {
   return (
@@ -97,7 +98,7 @@ interface ExplainerProps {
 }
 
 export function Explainer({ view }: ExplainerProps) {
-  const reduced = useReducedMotion() === true
+  const reduced = useReducedMotion()
   return (
     <motion.section
       key={view}

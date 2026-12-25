@@ -33,6 +33,7 @@ export interface TrajectoryConfig {
 }
 
 export const MAX_LIST_STARTS = 8
+export const RANGE_N_MIN = 10
 export const MAX_RANGE_N = 2000
 export const SPEED_STOPS = [2, 5, 10, 25, 50, 100]
 

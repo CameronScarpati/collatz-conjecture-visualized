@@ -152,4 +152,13 @@ describe('parseStarts', () => {
       error: 'At most 8 starting numbers at a time.',
     })
   })
+
+  it('quotes a long token by its first 17 characters', () => {
+    expect(parseStarts('12345678901234567890', 8)).toEqual({
+      error: '"12345678901234567890" is not a whole number between 1 and 10^15.',
+    })
+    expect(parseStarts('9'.repeat(45), 8)).toEqual({
+      error: `"${'9'.repeat(17)}..." is not a whole number between 1 and 10^15.`,
+    })
+  })
 })

@@ -307,7 +307,7 @@ input[type='range'] {
 
 input[type='range']::-webkit-slider-runnable-track {
   height: 2px;
-  background: var(--line);
+  background: var(--text-muted);
 }
 
 input[type='range']::-webkit-slider-thumb {
@@ -322,7 +322,7 @@ input[type='range']::-webkit-slider-thumb {
 
 input[type='range']::-moz-range-track {
   height: 2px;
-  background: var(--line);
+  background: var(--text-muted);
 }
 
 input[type='range']::-moz-range-thumb {
@@ -385,6 +385,13 @@ input[type='range']::-moz-range-thumb {
   outline-offset: -2px;
 }
 
+/* On the dark fill of the chosen segment the ring takes the surface color
+   and sits inside the fill. */
+.segmented input:checked:focus-visible + span {
+  outline-color: var(--surface);
+  outline-offset: -4px;
+}
+
 .preset-row {
   display: flex;
   flex-wrap: wrap;
@@ -420,13 +427,16 @@ input[type='range']::-moz-range-thumb {
   font-size: var(--fs-base);
   width: 100%;
   padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--line);
+  border: 1px solid var(--text-muted);
   border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--text);
 }
 
+/* Two lines are reserved, the most a message needs on a phone. */
 .field-error {
+  min-height: 2lh;
+  overflow-wrap: anywhere;
   font-size: var(--fs-sm);
   font-weight: 400;
   color: var(--record);
@@ -469,6 +479,13 @@ button:hover {
   background: var(--bg);
 }
 
+button:disabled,
+button[aria-disabled='true'] {
+  background: var(--surface);
+  color: var(--text-muted);
+  cursor: default;
+}
+
 /* Responsive: single column, chart first, controls beneath it */
 
 @media (max-width: 960px) {
@@ -505,11 +522,11 @@ button:hover {
   }
 
   .chart-canvas-stats {
-    height: min(40vh, 340px);
+    height: clamp(160px, 40vh, 340px);
   }
 
   .chart-canvas-histogram {
-    height: min(18vh, 160px);
+    height: clamp(100px, 18vh, 160px);
   }
 }
 
@@ -534,6 +551,15 @@ button:hover {
   .preset-row .preset-active {
     background: SelectedItem;
     color: SelectedItemText;
+    forced-color-adjust: none;
+  }
+
+  .segmented input:checked:focus-visible + span {
+    outline-color: SelectedItemText;
+  }
+
+  /* The legend has to match the canvas, which keeps its own colors. */
+  .swatch {
     forced-color-adjust: none;
   }
 }

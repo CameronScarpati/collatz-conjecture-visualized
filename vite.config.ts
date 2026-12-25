@@ -30,5 +30,7 @@ export default defineConfig({
     // Pure math and theme logic run under node; DOM-dependent suites can
     // opt into jsdom per file if they ever need it.
     environment: 'node',
+    // Vitest empties style sheets by default; the contrast test reads them.
+    css: true,
   },
 })

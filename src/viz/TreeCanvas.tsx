@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react'
-import { useReducedMotion } from 'motion/react'
 import type { TreeConfig, TreeReadout } from '../config.ts'
 import { growCoral, type Coral } from '../math/tree.ts'
 import { readToken } from '../theme/theme.ts'
+import { useReducedMotion } from '../ui/useReducedMotion.ts'
 import { clearCanvas, sizeCanvas, type ChartLayout } from './draw.ts'
 import { useAnimationLoop } from './useAnimationLoop.ts'
 import { watchDevicePixelRatio } from './watchDevicePixelRatio.ts'
@@ -71,7 +71,7 @@ export function TreeCanvas({
   const simRef = useRef<SimState | null>(null)
   const viewRef = useRef<ViewState | null>(null)
 
-  const reduced = useReducedMotion() === true
+  const reduced = useReducedMotion()
 
   useEffect(() => {
     configRef.current = config

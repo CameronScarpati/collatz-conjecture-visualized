@@ -13,6 +13,7 @@ interface TrajectoryViewProps {
 
 export function TrajectoryView({ config, onConfigChange, onPreset }: TrajectoryViewProps) {
   const [restartToken, setRestartToken] = useState(0)
+  const [presetCount, setPresetCount] = useState(0)
   const [finishToken, setFinishToken] = useState(0)
   const [paused, setPaused] = useState(false)
   const [readout, setReadout] = useState<TrajectoryReadout | null>(null)
@@ -20,6 +21,7 @@ export function TrajectoryView({ config, onConfigChange, onPreset }: TrajectoryV
   const handlePreset = useCallback(
     (preset: TrajectoryConfig) => {
       onPreset(preset)
+      setPresetCount((count) => count + 1)
       setPaused(false)
       setRestartToken((token) => token + 1)
     },
@@ -114,6 +116,7 @@ export function TrajectoryView({ config, onConfigChange, onPreset }: TrajectoryV
       </section>
       <TrajectoryControls
         config={config}
+        presetCount={presetCount}
         paused={paused}
         done={readout?.done ?? false}
         onChange={onConfigChange}

@@ -1,10 +1,11 @@
-import { motion, useReducedMotion } from 'motion/react'
+import { motion } from 'motion/react'
 import {
   TREE_BOUNDS,
   TREE_PRESETS,
   sameConfig,
   type TreeConfig,
 } from '../config.ts'
+import { useReducedMotion } from './useReducedMotion.ts'
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const
 
@@ -39,7 +40,7 @@ export function TreeControls({
   onRestart,
   onFinish,
 }: TreeControlsProps) {
-  const reduced = useReducedMotion() === true
+  const reduced = useReducedMotion()
 
   return (
     <motion.form
@@ -52,28 +53,31 @@ export function TreeControls({
       <motion.fieldset className="segmented-group" variants={itemVariants}>
         <legend>Shapes</legend>
         <div className="preset-row">
-          {TREE_PRESETS.map((preset) => (
-            <button
-              key={preset.label}
-              type="button"
-              className={
-                sameConfig(config, preset.config) ? 'preset preset-active' : 'preset'
-              }
-              title={preset.note}
-              onClick={() => onPreset(preset.config)}
-            >
-              {preset.label}
-            </button>
-          ))}
+          {TREE_PRESETS.map((preset) => {
+            const active = sameConfig(config, preset.config)
+            return (
+              <button
+                key={preset.label}
+                type="button"
+                className={active ? 'preset preset-active' : 'preset'}
+                aria-pressed={active}
+                title={preset.note}
+                onClick={() => onPreset(preset.config)}
+              >
+                {preset.label}
+              </button>
+            )
+          })}
         </div>
       </motion.fieldset>
 
-      <motion.label className="control" variants={itemVariants}>
+      <motion.label className="control" htmlFor="tree-even-angle" variants={itemVariants}>
         <span className="control-line">
           Doubling bend
           <output>{config.evenAngleDeg.toFixed(1)}&deg;</output>
         </span>
         <input
+          id="tree-even-angle"
           type="range"
           min={TREE_BOUNDS.evenAngleDeg.min}
           max={TREE_BOUNDS.evenAngleDeg.max}
@@ -83,12 +87,13 @@ export function TreeControls({
         />
       </motion.label>
 
-      <motion.label className="control" variants={itemVariants}>
+      <motion.label className="control" htmlFor="tree-odd-angle" variants={itemVariants}>
         <span className="control-line">
           Odd branch bend
           <output>{config.oddAngleDeg.toFixed(1)}&deg;</output>
         </span>
         <input
+          id="tree-odd-angle"
           type="range"
           min={TREE_BOUNDS.oddAngleDeg.min}
           max={TREE_BOUNDS.oddAngleDeg.max}
@@ -98,12 +103,13 @@ export function TreeControls({
         />
       </motion.label>
 
-      <motion.label className="control" variants={itemVariants}>
+      <motion.label className="control" htmlFor="tree-depth" variants={itemVariants}>
         <span className="control-line">
           Depth
           <output>{config.maxDepth} levels</output>
         </span>
         <input
+          id="tree-depth"
           type="range"
           min={TREE_BOUNDS.maxDepth.min}
           max={TREE_BOUNDS.maxDepth.max}
@@ -113,12 +119,13 @@ export function TreeControls({
         />
       </motion.label>
 
-      <motion.label className="control" variants={itemVariants}>
+      <motion.label className="control" htmlFor="tree-speed" variants={itemVariants}>
         <span className="control-line">
           Growth speed
           <output>{config.levelsPerSecond} levels/s</output>
         </span>
         <input
+          id="tree-speed"
           type="range"
           min={TREE_BOUNDS.levelsPerSecond.min}
           max={TREE_BOUNDS.levelsPerSecond.max}
@@ -137,6 +144,8 @@ export function TreeControls({
         Label numbers below 100
       </motion.label>
 
+      {/* aria-disabled rather than disabled: a button that disables itself
+          on press would drop the keyboard focus. */}
       <motion.div className="control-row" variants={itemVariants}>
         <button type="button" onClick={onTogglePause}>
           {paused ? 'Resume' : 'Pause'}
@@ -144,7 +153,7 @@ export function TreeControls({
         <button type="button" onClick={onRestart}>
           Regrow
         </button>
-        <button type="button" onClick={onFinish} disabled={done}>
+        <button type="button" aria-disabled={done} onClick={done ? undefined : onFinish}>
           Finish
         </button>
       </motion.div>
