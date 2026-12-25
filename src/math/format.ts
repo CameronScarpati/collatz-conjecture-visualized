@@ -15,14 +15,16 @@ export function formatInt(value: number): string {
 }
 
 /*
- * Compact labels for linear axes: exact below a thousand, then k and M.
- * Values arrive from tick generators, so they divide cleanly.
+ * Compact labels for linear axes: exact below a thousand, then k and M,
+ * then an exponent with every digit the value needs, so neighboring
+ * gridlines never share a label. Values arrive from tick generators, so
+ * they divide cleanly.
  */
 export function formatTickLinear(value: number): string {
   if (value < 1_000) return String(value)
   if (value < 1_000_000) return `${trimmed(value / 1_000)}k`
   if (value < 1_000_000_000) return `${trimmed(value / 1_000_000)}M`
-  return value.toExponential(0).replace('e+', 'e')
+  return value.toExponential().replace('e+', 'e')
 }
 
 function trimmed(value: number): string {

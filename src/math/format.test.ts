@@ -18,6 +18,8 @@ describe('formatTickLinear', () => {
     expect(formatTickLinear(1_000_000)).toBe('1M')
     expect(formatTickLinear(2_500_000)).toBe('2.5M')
     expect(formatTickLinear(1_000_000_000)).toBe('1e9')
+    expect(formatTickLinear(1_500_000_000)).toBe('1.5e9')
+    expect(formatTickLinear(60_000_000_000)).toBe('6e10')
   })
 })
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useReducedMotion } from 'motion/react'
 import type { TrajectoryConfig, TrajectoryReadout } from '../config.ts'
-import { trajectory, type Trajectory } from '../math/collatz.ts'
+import { trajectory } from '../math/collatz.ts'
 import { formatPow2, formatTickLinear } from '../math/format.ts'
 import { readToken } from '../theme/theme.ts'
 import {
@@ -16,6 +16,12 @@ import {
   type ChartLayout,
 } from './draw.ts'
 import {
+  advanceProgress,
+  createProgress,
+  type Progress,
+  type ProgressBranch,
+} from './progress.ts'
+import {
   log2TickValues,
   makeStepScale,
   makeValueScale,
@@ -25,10 +31,9 @@ import { useAnimationLoop } from './useAnimationLoop.ts'
 import { watchDevicePixelRatio } from './watchDevicePixelRatio.ts'
 import { watchFontLoading } from './watchFontLoading.ts'
 
-interface BranchState extends Trajectory {
-  start: number
-  /* Step index where the peak occurs, precomputed for progress stats. */
-  peakStep: number
+interface BranchState extends ProgressBranch {
+  /* Highest value of the whole path, which sets the axis. */
+  peak: number
 }
 
 interface SimState {
@@ -41,12 +46,7 @@ interface SimState {
   maxPeak: number
   /* Index of the branch with the most steps, highlighted in range mode. */
   longestIdx: number
-  overflowed: number
-  /* Progressive stats so readouts never spoil the race. */
-  longestDoneN: number
-  longestDoneSteps: number
-  peakSoFarN: number
-  peakSoFar: number
+  progress: Progress
   doneAt: number | null
 }
 
@@ -125,15 +125,11 @@ export function TrajectoryCanvas({
         cfg.mode === 'list'
           ? cfg.starts
           : Array.from({ length: cfg.rangeN }, (_, i) => i + 1)
-      const branches = starts.map((start) => {
-        const t = trajectory(start)
-        return { start, peakStep: t.values.indexOf(t.peak), ...t }
-      })
-      let maxSteps = 1
+      const branches = starts.map((start) => ({ start, ...trajectory(start) }))
+      let maxSteps = 0
       let maxPeak = 2
       let longestIdx = 0
       let longestSteps = -1
-      let overflowed = 0
       branches.forEach((branch, i) => {
         if (branch.steps > maxSteps) maxSteps = branch.steps
         if (branch.peak > maxPeak) maxPeak = branch.peak
@@ -141,8 +137,9 @@ export function TrajectoryCanvas({
           longestSteps = branch.steps
           longestIdx = i
         }
-        if (branch.overflowed) overflowed += 1
       })
+      const progress = createProgress()
+      advanceProgress(progress, branches, -1, 0)
       simRef.current = {
         branches,
         clock: 0,
@@ -150,11 +147,7 @@ export function TrajectoryCanvas({
         maxSteps,
         maxPeak,
         longestIdx,
-        overflowed,
-        longestDoneN: 0,
-        longestDoneSteps: -1,
-        peakSoFarN: 0,
-        peakSoFar: -1,
+        progress,
         doneAt: null,
       }
     }
@@ -230,25 +223,6 @@ export function TrajectoryCanvas({
       }
     }
 
-    /* Progressive stats: a branch scores when its whole path is visible. */
-    const updateProgress = (from: number, to: number) => {
-      const sim = simRef.current
-      if (!sim) return
-      for (const branch of sim.branches) {
-        if (branch.steps > from && branch.steps <= to) {
-          if (branch.steps > sim.longestDoneSteps) {
-            sim.longestDoneSteps = branch.steps
-            sim.longestDoneN = branch.start
-          }
-        }
-        /* Peaks count as soon as the peak step itself is revealed. */
-        if (branch.peak > sim.peakSoFar && branch.peakStep <= to) {
-          sim.peakSoFar = branch.peak
-          sim.peakSoFarN = branch.start
-        }
-      }
-    }
-
     const renderHeads = () => {
       const view = viewRef.current
       const sim = simRef.current
@@ -320,7 +294,7 @@ export function TrajectoryCanvas({
       const from = sim.drawnStep
       sim.clock = sim.maxSteps
       sim.drawnStep = sim.maxSteps
-      updateProgress(from, sim.maxSteps)
+      advanceProgress(sim.progress, sim.branches, from, sim.maxSteps)
       strokeRange(from, sim.maxSteps)
       renderHeads()
     }
@@ -338,11 +312,7 @@ export function TrajectoryCanvas({
         step,
         branches: sim.branches.length,
         running,
-        longestN: sim.longestDoneN,
-        longestSteps: sim.longestDoneSteps,
-        peakN: sim.peakSoFarN,
-        peakValue: sim.peakSoFar,
-        overflowed: sim.overflowed,
+        ...sim.progress,
         done: step >= sim.maxSteps,
       })
     }
@@ -356,7 +326,7 @@ export function TrajectoryCanvas({
         sim.clock = Math.min(sim.clock + (cfg.stepsPerSecond * dt) / 1000, sim.maxSteps)
         const step = Math.floor(sim.clock)
         if (step > sim.drawnStep) {
-          updateProgress(sim.drawnStep, step)
+          advanceProgress(sim.progress, sim.branches, sim.drawnStep, step)
           strokeRange(sim.drawnStep, step)
           sim.drawnStep = step
         }
@@ -367,10 +337,8 @@ export function TrajectoryCanvas({
         sim.clock = 0
         sim.drawnStep = 0
         sim.doneAt = null
-        sim.longestDoneSteps = -1
-        sim.longestDoneN = 0
-        sim.peakSoFar = -1
-        sim.peakSoFarN = 0
+        sim.progress = createProgress()
+        advanceProgress(sim.progress, sim.branches, -1, 0)
         const view = viewRef.current
         if (view) clearCanvas(view.mid, view.layout)
         renderHeads()

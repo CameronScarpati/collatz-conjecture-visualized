@@ -88,6 +88,7 @@ export interface TrajectoryReadout {
   longestSteps: number
   peakN: number
   peakValue: number
+  /* Branches that have stopped at the exact integer limit so far. */
   overflowed: number
   done: boolean
 }
