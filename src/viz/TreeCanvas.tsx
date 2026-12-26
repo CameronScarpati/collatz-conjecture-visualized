@@ -18,7 +18,8 @@ interface SimState {
   clock: number
   drawnLevel: number
   totalDepth: number
-  doneAt: number | null
+  /* How long the finished run has been held, counted in unpaused frames. */
+  heldMs: number
 }
 
 interface ViewState {
@@ -103,7 +104,7 @@ export function TreeCanvas({
         clock: 0,
         drawnLevel: 0,
         totalDepth: coral.levelOffsets.length - 2,
-        doneAt: null,
+        heldMs: 0,
       }
     }
 
@@ -287,7 +288,6 @@ export function TreeCanvas({
       if (!sim || pausedRef.current) return
       const cfg = configRef.current
       if (sim.clock < sim.totalDepth) {
-        sim.doneAt = null
         sim.clock = Math.min(sim.clock + (cfg.levelsPerSecond * dt) / 1000, sim.totalDepth)
         const level = Math.floor(sim.clock)
         if (level > sim.drawnLevel) {
@@ -295,12 +295,13 @@ export function TreeCanvas({
           sim.drawnLevel = level
           drawLabels()
         }
-      } else if (sim.doneAt === null) {
-        sim.doneAt = performance.now()
-      } else if (performance.now() - sim.doneAt > REPLAY_HOLD_MS) {
+        return
+      }
+      sim.heldMs += dt
+      if (sim.heldMs > REPLAY_HOLD_MS) {
         sim.clock = 0
         sim.drawnLevel = 0
-        sim.doneAt = null
+        sim.heldMs = 0
         const view = viewRef.current
         if (view) clearCanvas(view.fg, view.layout)
       }
@@ -321,6 +322,11 @@ export function TreeCanvas({
   useEffect(() => {
     helpers.resetSim()
     helpers.rebuildView()
+  }, [resetKey, helpers])
+
+  /* Reduced motion completes the run at once. Switching it off keeps the
+     finished run, so a paused chart is never left empty. */
+  useEffect(() => {
     if (reduced) helpers.finishRun()
     helpers.emitReadout()
   }, [resetKey, reduced, helpers])

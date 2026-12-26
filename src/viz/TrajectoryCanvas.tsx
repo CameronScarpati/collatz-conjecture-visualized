@@ -47,7 +47,8 @@ interface SimState {
   /* Index of the branch with the most steps, highlighted in range mode. */
   longestIdx: number
   progress: Progress
-  doneAt: number | null
+  /* How long the finished run has been held, counted in unpaused frames. */
+  heldMs: number
 }
 
 interface ViewState {
@@ -148,7 +149,7 @@ export function TrajectoryCanvas({
         maxPeak,
         longestIdx,
         progress,
-        doneAt: null,
+        heldMs: 0,
       }
     }
 
@@ -322,7 +323,6 @@ export function TrajectoryCanvas({
       if (!sim || pausedRef.current) return
       const cfg = configRef.current
       if (sim.clock < sim.maxSteps) {
-        sim.doneAt = null
         sim.clock = Math.min(sim.clock + (cfg.stepsPerSecond * dt) / 1000, sim.maxSteps)
         const step = Math.floor(sim.clock)
         if (step > sim.drawnStep) {
@@ -331,12 +331,13 @@ export function TrajectoryCanvas({
           sim.drawnStep = step
         }
         renderHeads()
-      } else if (sim.doneAt === null) {
-        sim.doneAt = performance.now()
-      } else if (performance.now() - sim.doneAt > REPLAY_HOLD_MS) {
+        return
+      }
+      sim.heldMs += dt
+      if (sim.heldMs > REPLAY_HOLD_MS) {
         sim.clock = 0
         sim.drawnStep = 0
-        sim.doneAt = null
+        sim.heldMs = 0
         sim.progress = createProgress()
         advanceProgress(sim.progress, sim.branches, -1, 0)
         const view = viewRef.current
@@ -356,6 +357,11 @@ export function TrajectoryCanvas({
   useEffect(() => {
     helpers.resetSim()
     helpers.rebuildView()
+  }, [resetKey, helpers])
+
+  /* Reduced motion completes the run at once. Switching it off keeps the
+     finished run, so a paused chart is never left empty. */
+  useEffect(() => {
     if (reduced) helpers.finishRun()
     helpers.emitReadout()
   }, [resetKey, reduced, helpers])
