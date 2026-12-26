@@ -486,6 +486,11 @@ button[aria-disabled='true'] {
   cursor: default;
 }
 
+input[type='range']:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 /* Responsive: single column, chart first, controls beneath it */
 
 @media (max-width: 960px) {

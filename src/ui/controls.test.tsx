@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   DEFAULT_STATS,
   DEFAULT_TRAJECTORY,
@@ -10,6 +10,13 @@ import {
 import { StatsControls } from './StatsControls.tsx'
 import { TrajectoryControls } from './TrajectoryControls.tsx'
 import { TreeControls } from './TreeControls.tsx'
+import { useReducedMotion } from './useReducedMotion.ts'
+
+vi.mock('./useReducedMotion.ts', () => ({ useReducedMotion: vi.fn(() => false) }))
+
+beforeEach(() => {
+  vi.mocked(useReducedMotion).mockReturnValue(false)
+})
 
 const noop = () => {}
 const runProps = { paused: false, onTogglePause: noop, onRestart: noop, onFinish: noop }
@@ -96,5 +103,23 @@ describe('the starts field', () => {
     expect(renderToStaticMarkup(trajectoryPanel())).toMatch(
       /<p class="field-error" role="status"><\/p>/,
     )
+  })
+})
+
+describe('controls of the animation', () => {
+  const disabled = (panel: ReactElement) =>
+    [
+      ...renderToStaticMarkup(panel).matchAll(
+        /<input[^>]*\sdisabled=""[^>]*\sid="([^"]+)"|<input[^>]*\sid="([^"]+)"[^>]*\sdisabled=""|<button[^>]*\sdisabled=""[^>]*>([^<]*)/g,
+      ),
+    ].map((match) => match[1] ?? match[2] ?? match[3])
+
+  it.each([
+    ['trajectory', trajectoryPanel, ['trajectory-speed', 'Pause', 'Restart']],
+    ['tree', treePanel, ['tree-speed', 'Pause', 'Regrow']],
+  ])('are off in the %s panel only with reduced motion', (_name, panel, names) => {
+    expect(disabled(panel())).toEqual([])
+    vi.mocked(useReducedMotion).mockReturnValue(true)
+    expect(disabled(panel())).toEqual(names)
   })
 })

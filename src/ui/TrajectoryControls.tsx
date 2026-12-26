@@ -97,6 +97,8 @@ export function TrajectoryControls({
   onRestart,
   onFinish,
 }: TrajectoryControlsProps) {
+  /* With reduced motion the finished picture is drawn at once, so there is
+     nothing to pause, replay or speed up. */
   const reduced = useReducedMotion()
   const speedIndex = SPEED_STOPS.indexOf(config.stepsPerSecond)
 
@@ -216,6 +218,7 @@ export function TrajectoryControls({
           step={1}
           value={speedIndex === -1 ? 2 : speedIndex}
           aria-valuetext={`${config.stepsPerSecond} steps per second`}
+          disabled={reduced}
           onChange={(event) => {
             const stepsPerSecond = SPEED_STOPS[Number(event.target.value)]
             if (stepsPerSecond !== undefined) onChange({ stepsPerSecond })
@@ -226,10 +229,10 @@ export function TrajectoryControls({
       {/* aria-disabled rather than disabled: a button that disables itself
           on press would drop the keyboard focus. */}
       <motion.div className="control-row" variants={itemVariants}>
-        <button type="button" onClick={onTogglePause}>
+        <button type="button" disabled={reduced} onClick={onTogglePause}>
           {paused ? 'Resume' : 'Pause'}
         </button>
-        <button type="button" onClick={onRestart}>
+        <button type="button" disabled={reduced} onClick={onRestart}>
           Restart
         </button>
         <button type="button" aria-disabled={done} onClick={done ? undefined : onFinish}>

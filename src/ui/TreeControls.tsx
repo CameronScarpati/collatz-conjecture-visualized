@@ -42,6 +42,8 @@ export function TreeControls({
   onRestart,
   onFinish,
 }: TreeControlsProps) {
+  /* With reduced motion the finished picture is drawn at once, so there is
+     nothing to pause, replay or speed up. */
   const reduced = useReducedMotion()
 
   return (
@@ -133,6 +135,7 @@ export function TreeControls({
           max={TREE_BOUNDS.levelsPerSecond.max}
           step={TREE_BOUNDS.levelsPerSecond.step}
           value={config.levelsPerSecond}
+          disabled={reduced}
           onChange={(event) => onChange({ levelsPerSecond: Number(event.target.value) })}
         />
       </motion.label>
@@ -149,10 +152,10 @@ export function TreeControls({
       {/* aria-disabled rather than disabled: a button that disables itself
           on press would drop the keyboard focus. */}
       <motion.div className="control-row" variants={itemVariants}>
-        <button type="button" onClick={onTogglePause}>
+        <button type="button" disabled={reduced} onClick={onTogglePause}>
           {paused ? 'Resume' : 'Pause'}
         </button>
-        <button type="button" onClick={onRestart}>
+        <button type="button" disabled={reduced} onClick={onRestart}>
           Regrow
         </button>
         <button type="button" aria-disabled={done} onClick={done ? undefined : onFinish}>
