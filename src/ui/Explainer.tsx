@@ -105,7 +105,7 @@ export function Explainer({ view }: ExplainerProps) {
   return (
     <motion.section
       key={view}
-      className="explainer"
+      className={`explainer explainer-${view}`}
       initial={reduced ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}

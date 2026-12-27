@@ -242,6 +242,16 @@ button {
   padding: var(--space-1) 0;
 }
 
+/* KaTeX's own size, or less where the tree's formula, 22.3 times as wide as
+   its font size, would be wider than the column. */
+.explainer-tree .katex-display {
+  container-type: inline-size;
+}
+
+.explainer-tree .katex-display > .katex {
+  font-size: min(1.21em, 4.4cqi);
+}
+
 /* Colophon */
 
 .colophon {
