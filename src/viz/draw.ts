@@ -148,8 +148,9 @@ export interface TraceStyle {
 
 /*
  * Incremental parity-colored strokes: each step from values[i] draws in
- * the color of the move leaving it. Segments batch into one path per
- * parity so a tick costs two strokes regardless of step count.
+ * the color of the move leaving it. The steps go on in order: where they
+ * lie closer than the line is wide, the later one covers the earlier, and
+ * the path looks the same however many steps one call brings.
  */
 export function drawParitySegments(
   ctx: CanvasRenderingContext2D,
@@ -170,19 +171,17 @@ export function drawParitySegments(
   ctx.clip()
   ctx.lineJoin = 'round'
   ctx.lineCap = 'round'
-  for (const parity of [1, 0]) {
-    const style = parity === 1 ? oddStyle : evenStyle
+  for (let i = fromStep; i < toStep; i += 1) {
+    const v = values[i]
+    const next = values[i + 1]
+    if (v === undefined || next === undefined) continue
+    const style = v % 2 === 1 ? oddStyle : evenStyle
     ctx.strokeStyle = style.color
     ctx.lineWidth = style.width
     ctx.globalAlpha = style.alpha ?? 1
     ctx.beginPath()
-    for (let i = fromStep; i < toStep; i += 1) {
-      const v = values[i]
-      const next = values[i + 1]
-      if (v === undefined || next === undefined || v % 2 !== parity) continue
-      ctx.moveTo(xScale(i), yScale(v))
-      ctx.lineTo(xScale(i + 1), yScale(next))
-    }
+    ctx.moveTo(xScale(i), yScale(v))
+    ctx.lineTo(xScale(i + 1), yScale(next))
     ctx.stroke()
   }
   ctx.restore()

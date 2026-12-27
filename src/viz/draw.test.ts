@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { STATS_STOPS } from '../config.ts'
+import { trajectory } from '../math/collatz.ts'
 import { formatInt } from '../math/format.ts'
 import { advanceStoppingRun, createStoppingRun } from '../math/stoppingTimes.ts'
 import {
   DEFAULT_MARGIN,
   boxesMeet,
+  drawParitySegments,
   placeRecordLabels,
   plotArea,
   ringBox,
@@ -17,6 +19,53 @@ const widthOf = (label: string) => label.length * 6.6
 
 const run = createStoppingRun(1_000_000)
 advanceStoppingRun(run, run.N)
+
+/* Keeps the color of every stroke. */
+class StrokeLog {
+  strokeStyle = ''
+  strokes: string[] = []
+  lines: number[][] = []
+  save() {}
+  restore() {}
+  beginPath() {}
+  rect() {}
+  clip() {}
+  moveTo(x: number, y: number) {
+    this.lines.push([x, y])
+  }
+  lineTo(x: number, y: number) {
+    this.lines.at(-1)?.push(x, y)
+  }
+  stroke() {
+    this.strokes.push(this.strokeStyle)
+  }
+}
+
+describe('drawParitySegments', () => {
+  it('draws the steps in order, each in the color of its move', () => {
+    const { values, steps } = trajectory(27)
+    const log = new StrokeLog()
+    const scale = makeLinearScale([0, 1], [0, 1])
+    drawParitySegments(
+      log as unknown as CanvasRenderingContext2D,
+      { width: 100, height: 100, margin: DEFAULT_MARGIN },
+      scale,
+      scale,
+      values,
+      0,
+      steps,
+      { color: 'odd', width: 2 },
+      { color: 'even', width: 2 },
+    )
+    expect(log.strokes).toHaveLength(111)
+    expect(log.strokes).toEqual(
+      Array.from(values.slice(0, steps), (value) => (value % 2 === 1 ? 'odd' : 'even')),
+    )
+    expect(log.lines).toEqual(
+      Array.from({ length: steps }, (_, i) => [i, values[i], i + 1, values[i + 1]]),
+    )
+  })
+})
 
 /* Desktop panel, phone held upright, phone held sideways. */
 const SIZES = [
