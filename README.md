@@ -56,8 +56,10 @@ with a manual toggle in the masthead.
 
 ## Running locally
 
+Needs Node 24 or later; Node 22 works from 22.13 and Node 20 from 20.19.
+
 ```
-npm install
+npm ci
 npm run dev
 ```
 
