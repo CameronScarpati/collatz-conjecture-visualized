@@ -147,7 +147,7 @@ export function TreeControls({
           checked={config.labelSmall}
           onChange={(event) => onChange({ labelSmall: event.target.checked })}
         />
-        Label numbers below {LABEL_BELOW}, down to level {LABEL_MAX_LEVEL}
+        Label numbers below {LABEL_BELOW}, down to level {LABEL_MAX_LEVEL}, where there is room
       </motion.label>
 
       {/* aria-disabled rather than disabled: a button that disables itself

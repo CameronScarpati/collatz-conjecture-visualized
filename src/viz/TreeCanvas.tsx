@@ -4,7 +4,7 @@ import { growCoral, type Coral } from '../math/tree.ts'
 import { readToken } from '../theme/theme.ts'
 import { useReducedMotion } from '../ui/useReducedMotion.ts'
 import { clearCanvas, sizeCanvas, type ChartLayout } from './draw.ts'
-import { nodesToLabel } from './treeLabels.ts'
+import { placeNodeLabels } from './treeLabels.ts'
 import { useAnimationLoop } from './useAnimationLoop.ts'
 import { watchDevicePixelRatio } from './watchDevicePixelRatio.ts'
 import { watchFontLoading } from './watchFontLoading.ts'
@@ -205,12 +205,9 @@ export function TreeCanvas({
       ctx.lineWidth = 3
       ctx.strokeStyle = view.palette.surface
       ctx.fillStyle = view.palette.text
-      for (const i of nodesToLabel(sim.coral, sim.drawnLevel)) {
-        const x = sim.screenX[i]
-        const y = sim.screenY[i]
-        const node = sim.coral.nodes[i]
-        if (x === undefined || y === undefined || node === undefined) continue
-        const label = String(node.value)
+      const widthOf = (label: string) => ctx.measureText(label).width
+      const { coral, drawnLevel, screenX, screenY } = sim
+      for (const { label, x, y } of placeNodeLabels(coral, drawnLevel, screenX, screenY, widthOf)) {
         ctx.strokeText(label, x, y)
         ctx.fillText(label, x, y)
       }

@@ -45,14 +45,14 @@ mode that races every start up to a limit you choose, as high as two thousand,
 with the longest trajectory highlighted; presets tell the good stories, including
 the famous 27 and the record breakers, and the axis toggles between log base 2 and
 linear. The tree view has sliders for the two bend angles, the depth, and the
-growth speed, plus shape presets and an option to label the small numbers. The
-statistics view has one slider for how many starts to compute; at the larger
-limits the sweep spreads across animation frames so the scatter fills in as it
-runs. The trajectory and tree views have pause, restart, and finish controls and,
-while animating, replay themselves when they complete. A change that starts a new
-run ends a pause. Every view honors the reduced motion preference by rendering the
-finished picture immediately and follows the light or dark theme with a manual
-toggle in the masthead.
+growth speed, plus shape presets and an option to label the small numbers where
+there is room. The statistics view has one slider for how many starts to compute;
+at the larger limits the sweep spreads across animation frames so the scatter
+fills in as it runs. The trajectory and tree views have pause, restart, and finish
+controls and, while animating, replay themselves when they complete. A change that
+starts a new run ends a pause. Every view honors the reduced motion preference by
+rendering the finished picture immediately and follows the light or dark theme
+with a manual toggle in the masthead.
 
 ## Running locally
 
