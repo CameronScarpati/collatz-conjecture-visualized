@@ -10,6 +10,7 @@ import {
   type TrajectoryConfig,
 } from '../config.ts'
 import { parseStarts } from '../math/collatz.ts'
+import { PauseButton } from './PauseButton.tsx'
 import { useReducedMotion } from './useReducedMotion.ts'
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const
@@ -81,7 +82,7 @@ interface TrajectoryControlsProps {
   done: boolean
   onChange: (patch: Partial<TrajectoryConfig>) => void
   onPreset: (config: TrajectoryConfig) => void
-  onTogglePause: () => void
+  onPause: (paused: boolean) => void
   onRestart: () => void
   onFinish: () => void
 }
@@ -93,7 +94,7 @@ export function TrajectoryControls({
   done,
   onChange,
   onPreset,
-  onTogglePause,
+  onPause,
   onRestart,
   onFinish,
 }: TrajectoryControlsProps) {
@@ -229,9 +230,7 @@ export function TrajectoryControls({
       {/* aria-disabled rather than disabled: a button that disables itself
           on press would drop the keyboard focus. */}
       <motion.div className="control-row" variants={itemVariants}>
-        <button type="button" disabled={reduced} onClick={onTogglePause}>
-          {paused ? 'Resume' : 'Pause'}
-        </button>
+        <PauseButton paused={paused} disabled={reduced} onChange={onPause} />
         <button type="button" disabled={reduced} onClick={onRestart}>
           Restart
         </button>

@@ -51,6 +51,12 @@ export interface Preset<T> {
   config: T
 }
 
+/* The settings that start a new run when they change. The speed and the
+   vertical axis act on the run that is on the chart. */
+export function trajectoryRunKey({ mode, starts, rangeN }: TrajectoryConfig): string {
+  return [mode, starts.join(','), rangeN].join('|')
+}
+
 export const TRAJECTORY_PRESETS: Preset<TrajectoryConfig>[] = [
   {
     label: 'The famous 27',
@@ -117,6 +123,11 @@ export const DEFAULT_TREE: TreeConfig = {
   maxDepth: 26,
   levelsPerSecond: 4,
   labelSmall: false,
+}
+
+/* The settings that grow a new tree when they change. */
+export function treeRunKey({ evenAngleDeg, oddAngleDeg, maxDepth }: TreeConfig): string {
+  return [evenAngleDeg, oddAngleDeg, maxDepth].join('|')
 }
 
 /* The label option names the numbers below LABEL_BELOW down to this level;

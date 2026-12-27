@@ -1,8 +1,9 @@
 import { useCallback, useState } from 'react'
-import type { TreeConfig, TreeReadout } from '../config.ts'
+import { treeRunKey, type TreeConfig, type TreeReadout } from '../config.ts'
 import { formatInt } from '../math/format.ts'
 import { TreeControls } from '../ui/TreeControls.tsx'
 import { Explainer } from '../ui/Explainer.tsx'
+import { usePause } from '../ui/usePause.ts'
 import { TreeCanvas } from '../viz/TreeCanvas.tsx'
 
 interface TreeViewProps {
@@ -14,7 +15,7 @@ interface TreeViewProps {
 export function TreeView({ config, onConfigChange, onPreset }: TreeViewProps) {
   const [restartToken, setRestartToken] = useState(0)
   const [finishToken, setFinishToken] = useState(0)
-  const [paused, setPaused] = useState(false)
+  const [paused, setPaused] = usePause(treeRunKey(config))
   const [readout, setReadout] = useState<TreeReadout | null>(null)
 
   const handlePreset = useCallback(
@@ -23,22 +24,18 @@ export function TreeView({ config, onConfigChange, onPreset }: TreeViewProps) {
       setPaused(false)
       setRestartToken((token) => token + 1)
     },
-    [onPreset],
+    [onPreset, setPaused],
   )
-
-  const handleTogglePause = useCallback(() => {
-    setPaused((value) => !value)
-  }, [])
 
   const handleRestart = useCallback(() => {
     setPaused(false)
     setRestartToken((token) => token + 1)
-  }, [])
+  }, [setPaused])
 
   const handleFinish = useCallback(() => {
     setPaused(false)
     setFinishToken((token) => token + 1)
-  }, [])
+  }, [setPaused])
 
   return (
     <div className="layout">
@@ -85,7 +82,7 @@ export function TreeView({ config, onConfigChange, onPreset }: TreeViewProps) {
         done={readout?.done ?? false}
         onChange={onConfigChange}
         onPreset={handlePreset}
-        onTogglePause={handleTogglePause}
+        onPause={setPaused}
         onRestart={handleRestart}
         onFinish={handleFinish}
       />

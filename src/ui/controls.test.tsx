@@ -19,7 +19,7 @@ beforeEach(() => {
 })
 
 const noop = () => {}
-const runProps = { paused: false, onTogglePause: noop, onRestart: noop, onFinish: noop }
+const runProps = { paused: false, onPause: noop, onRestart: noop, onFinish: noop }
 
 function trajectoryPanel(patch: Partial<TrajectoryConfig> = {}, done = false): ReactElement {
   return (

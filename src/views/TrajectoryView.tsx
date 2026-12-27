@@ -1,8 +1,9 @@
 import { useCallback, useState } from 'react'
-import type { TrajectoryConfig, TrajectoryReadout } from '../config.ts'
+import { trajectoryRunKey, type TrajectoryConfig, type TrajectoryReadout } from '../config.ts'
 import { formatInt, formatValue } from '../math/format.ts'
 import { TrajectoryControls } from '../ui/TrajectoryControls.tsx'
 import { Explainer } from '../ui/Explainer.tsx'
+import { usePause } from '../ui/usePause.ts'
 import { TrajectoryCanvas } from '../viz/TrajectoryCanvas.tsx'
 
 interface TrajectoryViewProps {
@@ -15,7 +16,7 @@ export function TrajectoryView({ config, onConfigChange, onPreset }: TrajectoryV
   const [restartToken, setRestartToken] = useState(0)
   const [presetCount, setPresetCount] = useState(0)
   const [finishToken, setFinishToken] = useState(0)
-  const [paused, setPaused] = useState(false)
+  const [paused, setPaused] = usePause(trajectoryRunKey(config))
   const [readout, setReadout] = useState<TrajectoryReadout | null>(null)
 
   const handlePreset = useCallback(
@@ -25,22 +26,18 @@ export function TrajectoryView({ config, onConfigChange, onPreset }: TrajectoryV
       setPaused(false)
       setRestartToken((token) => token + 1)
     },
-    [onPreset],
+    [onPreset, setPaused],
   )
-
-  const handleTogglePause = useCallback(() => {
-    setPaused((value) => !value)
-  }, [])
 
   const handleRestart = useCallback(() => {
     setPaused(false)
     setRestartToken((token) => token + 1)
-  }, [])
+  }, [setPaused])
 
   const handleFinish = useCallback(() => {
     setPaused(false)
     setFinishToken((token) => token + 1)
-  }, [])
+  }, [setPaused])
 
   return (
     <div className="layout">
@@ -121,7 +118,7 @@ export function TrajectoryView({ config, onConfigChange, onPreset }: TrajectoryV
         done={readout?.done ?? false}
         onChange={onConfigChange}
         onPreset={handlePreset}
-        onTogglePause={handleTogglePause}
+        onPause={setPaused}
         onRestart={handleRestart}
         onFinish={handleFinish}
       />

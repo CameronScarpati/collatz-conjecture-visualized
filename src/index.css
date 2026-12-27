@@ -475,6 +475,15 @@ button {
   transition: background-color 150ms ease-out;
 }
 
+/* As wide as its longer word, so that no button beside it moves away while
+   it is being pressed. */
+.pause-button::after {
+  content: 'Resume';
+  display: block;
+  height: 0;
+  visibility: hidden;
+}
+
 button:hover {
   background: var(--bg);
 }

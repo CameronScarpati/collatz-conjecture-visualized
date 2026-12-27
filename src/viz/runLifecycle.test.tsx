@@ -31,7 +31,10 @@ vi.mock('./useAnimationLoop.ts', () => ({
   },
 }))
 
+let changed = false
+
 beforeEach(() => {
+  changed = false
   hooks.slots = []
   vi.mocked(useReducedMotion).mockReturnValue(false)
   vi.useFakeTimers()
@@ -41,17 +44,26 @@ beforeEach(() => {
 interface Props {
   paused: boolean
   finishToken: number
+  restartToken: number
   onReadout: (readout: { done: boolean }) => void
 }
 
 describe.each([
-  ['trajectory', (props: Props) => TrajectoryCanvas({ config: DEFAULT_TRAJECTORY, ...props })],
-  ['tree', (props: Props) => TreeCanvas({ config: DEFAULT_TREE, ...props })],
+  [
+    'trajectory',
+    (props: Props) =>
+      TrajectoryCanvas({ config: { ...DEFAULT_TRAJECTORY, starts: changed ? [97] : [27] }, ...props }),
+  ],
+  [
+    'tree',
+    (props: Props) =>
+      TreeCanvas({ config: { ...DEFAULT_TREE, maxDepth: changed ? 9 : 12 }, ...props }),
+  ],
 ])('a paused %s run', (_name, Canvas) => {
   let done = false
-  const render = (paused: boolean, finishToken = 0) => {
+  const render = (paused: boolean, finishToken = 0, restartToken = 0) => {
     hooks.at = 0
-    Canvas({ paused, finishToken, onReadout: (readout) => (done = readout.done) })
+    Canvas({ paused, finishToken, restartToken, onReadout: (readout) => (done = readout.done) })
     for (const run of hooks.effects.splice(0)) run()
   }
   const play = (ms: number) => {
@@ -71,6 +83,21 @@ describe.each([
     play(300)
     expect(done).toBe(true)
     play(2000)
+    expect(done).toBe(false)
+  })
+
+  it('starts again on a restart', () => {
+    render(true, 1)
+    expect(done).toBe(true)
+    render(true, 1, 1)
+    expect(done).toBe(false)
+  })
+
+  it('starts again with a new setting', () => {
+    render(true, 1)
+    expect(done).toBe(true)
+    changed = true
+    render(true, 1)
     expect(done).toBe(false)
   })
 

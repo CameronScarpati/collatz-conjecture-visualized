@@ -49,9 +49,10 @@ growth speed, plus shape presets and an option to label the small numbers. The
 statistics view has one slider for how many starts to compute; at the larger
 limits the sweep spreads across animation frames so the scatter fills in as it
 runs. The trajectory and tree views have pause, restart, and finish controls and,
-while animating, replay themselves when they complete. Every view honors the
-reduced motion preference by rendering the finished picture immediately and
-follows the light or dark theme with a manual toggle in the masthead.
+while animating, replay themselves when they complete. A change that starts a new
+run ends a pause. Every view honors the reduced motion preference by rendering the
+finished picture immediately and follows the light or dark theme with a manual
+toggle in the masthead.
 
 ## Running locally
 

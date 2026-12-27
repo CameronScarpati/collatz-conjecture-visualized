@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import type { TrajectoryConfig, TrajectoryReadout } from '../config.ts'
+import { trajectoryRunKey, type TrajectoryConfig, type TrajectoryReadout } from '../config.ts'
 import { trajectory } from '../math/collatz.ts'
 import { formatPow2, formatTickLinear } from '../math/format.ts'
 import { readToken } from '../theme/theme.ts'
@@ -352,7 +352,7 @@ export function TrajectoryCanvas({
   const helpers = helpersRef.current
 
   /* Full reset: the branches themselves changed, or a replay was requested. */
-  const resetKey = [config.mode, config.starts.join(','), config.rangeN, restartToken].join('|')
+  const resetKey = `${trajectoryRunKey(config)}|${restartToken}`
 
   useEffect(() => {
     helpers.resetSim()

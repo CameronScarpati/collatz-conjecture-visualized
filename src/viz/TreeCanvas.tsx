@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import type { TreeConfig, TreeReadout } from '../config.ts'
+import { treeRunKey, type TreeConfig, type TreeReadout } from '../config.ts'
 import { growCoral, type Coral } from '../math/tree.ts'
 import { readToken } from '../theme/theme.ts'
 import { useReducedMotion } from '../ui/useReducedMotion.ts'
@@ -312,12 +312,7 @@ export function TreeCanvas({
 
   const helpers = helpersRef.current
 
-  const resetKey = [
-    config.evenAngleDeg,
-    config.oddAngleDeg,
-    config.maxDepth,
-    restartToken,
-  ].join('|')
+  const resetKey = `${treeRunKey(config)}|${restartToken}`
 
   useEffect(() => {
     helpers.resetSim()

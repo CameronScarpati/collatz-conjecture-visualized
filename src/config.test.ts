@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_TRAJECTORY,
+  DEFAULT_TREE,
   MAX_LIST_STARTS,
   MAX_RANGE_N,
   RANGE_N_MIN,
@@ -10,6 +11,10 @@ import {
   TREE_BOUNDS,
   TREE_PRESETS,
   sameConfig,
+  trajectoryRunKey,
+  treeRunKey,
+  type TrajectoryConfig,
+  type TreeConfig,
 } from './config.ts'
 import { parseStarts } from './math/collatz.ts'
 
@@ -68,5 +73,40 @@ describe('sameConfig', () => {
     expect(
       sameConfig(DEFAULT_TRAJECTORY, { ...DEFAULT_TRAJECTORY, starts: [27] }),
     ).toBe(true)
+  })
+})
+
+/* The settings that leave the key alone when each is changed in turn. */
+function keeping<T extends object>(runKey: (config: T) => string, base: T, other: T) {
+  const settings = Object.keys(base) as (keyof T)[]
+  return settings.filter(
+    (setting) => runKey({ ...base, [setting]: other[setting] }) === runKey(base),
+  )
+}
+
+describe('run keys', () => {
+  it('change with every trajectory setting but the axis and the speed', () => {
+    const other: TrajectoryConfig = {
+      mode: 'range',
+      starts: [28],
+      rangeN: 101,
+      yMode: 'linear',
+      stepsPerSecond: 25,
+    }
+    expect(keeping(trajectoryRunKey, DEFAULT_TRAJECTORY, other)).toEqual([
+      'yMode',
+      'stepsPerSecond',
+    ])
+  })
+
+  it('change with every tree setting but the speed and the labels', () => {
+    const other: TreeConfig = {
+      evenAngleDeg: 9,
+      oddAngleDeg: 21,
+      maxDepth: 27,
+      levelsPerSecond: 5,
+      labelSmall: true,
+    }
+    expect(keeping(treeRunKey, DEFAULT_TREE, other)).toEqual(['levelsPerSecond', 'labelSmall'])
   })
 })
